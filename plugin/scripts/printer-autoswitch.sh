@@ -1,8 +1,8 @@
 #!/bin/bash
 # printer-autoswitch — make the first reachable printer in the config the default printer.
 #
-# Reads   ~/.config/mac-printer-setup/printers.conf   (one printer per line: QUEUE HOST [PORT])
-# Logs to ~/Library/Logs/mac-printer-setup.log        (only when something changes or goes wrong)
+# Reads   ~/.config/mac-printer/printers.conf   (one printer per line: QUEUE HOST [PORT])
+# Logs to ~/Library/Logs/mac-printer.log        (only when something changes or goes wrong)
 #
 # Walks the config top to bottom and probes HOST:PORT (default 631). The first printer
 # that answers becomes the default. When none answers, the default is left alone.
@@ -15,10 +15,10 @@
 
 set -u
 
-CONF="${MAC_PRINTER_SETUP_CONF:-$HOME/.config/mac-printer-setup/printers.conf}"
-LOG="${MAC_PRINTER_SETUP_LOG:-$HOME/Library/Logs/mac-printer-setup.log}"
+CONF="${MAC_PRINTER_CONF:-$HOME/.config/mac-printer/printers.conf}"
+LOG="${MAC_PRINTER_LOG:-$HOME/Library/Logs/mac-printer.log}"
 PROBE_TIMEOUT=2   # seconds per printer
-SETTLE_DELAY="${MAC_PRINTER_SETUP_SETTLE:-5}"   # seconds to let a network change finish before probing
+SETTLE_DELAY="${MAC_PRINTER_SETTLE:-5}"   # seconds to let a network change finish before probing
 VERBOSE=0
 
 say() {

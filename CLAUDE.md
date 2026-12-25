@@ -1,4 +1,4 @@
-# mac-printer-setup — CLAUDE.md
+# mac-printer — CLAUDE.md
 
 ## Purpose
 
@@ -12,13 +12,13 @@ Mac 的網路印表機連線與預設設定。兩件事：印不出來時找出�
 
 | Skill | 用途 |
 |-------|------|
-| `/mac-printer-setup:printer-diagnose` | 連不到印表機時逐層查：佇列與可達性 → 本機網路位置與第二跳 → Bonjour → 掃描與辨識 → 修改佇列 |
-| `/mac-printer-setup:printer-autoswitch` | 安裝 launchd agent，依目前連得到哪台印表機設定預設印表機；也負責檢查與停用 |
+| `/mac-printer:printer-diagnose` | 連不到印表機時逐層查：佇列與可達性 → 本機網路位置與第二跳 → Bonjour → 掃描與辨識 → 修改佇列 |
+| `/mac-printer:printer-autoswitch` | 安裝 launchd agent，依目前連得到哪台印表機設定預設印表機；也負責檢查與停用 |
 
 ## Repo 結構
 
 ```
-mac-printer-setup/
+mac-printer/
 ├── plugin/                    # 被安裝進 Claude Code 的部分
 │   ├── .claude-plugin/plugin.json
 │   ├── skills/printer-diagnose/、skills/printer-autoswitch/
@@ -45,14 +45,14 @@ bash tests/test_autoswitch.sh
 
 ## 紀律
 
-- **隱私**：這是公開 repo。印表機位址、Wi-Fi 名稱、印表機 UUID 與序號、本機路徑都不寫進任何檔案。範例位址一律用 RFC 5737 的 `192.0.2.x`、`198.51.100.x`，佇列用 `Home_Printer`、`Office_Printer` 這類佔位名稱。使用者的印表機清單只存在他自己的 `~/.config/mac-printer-setup/printers.conf`。在這個 repo 工作時看到的實際輸出要留存，就寫進 `~/.config/mac-printer-setup/records/`，不寫進這個 repo，也不貼進 issue。
+- **隱私**：這是公開 repo。印表機位址、Wi-Fi 名稱、印表機 UUID 與序號、本機路徑都不寫進任何檔案。範例位址一律用 RFC 5737 的 `192.0.2.x`、`198.51.100.x`，佇列用 `Home_Printer`、`Office_Printer` 這類佔位名稱。使用者的印表機清單只存在他自己的 `~/.config/mac-printer/printers.conf`。在這個 repo 工作時看到的實際輸出要留存，就寫進 `~/.config/mac-printer/records/`，不寫進這個 repo，也不貼進 issue。
 - **只寫實測過的行為**：skill 裡的行為標了「已實測」或「未驗證」，`printer-autoswitch` 有一張完整的表。改腳本之後重新實測，再改狀態；沒測的不要改成已實測。
 - **主動連線的界線寫在 `printer-diagnose` 的〈行為界線〉**，是封閉列舉，一共五種。`printer-probe.sh scan` 自己只擋非私有網段；能不能掃某個網路由 skill 判斷，不要把判斷搬進腳本後就當作 skill 不用管。第二跳的私有網段不一定是使用者的（可能是電信業者或大樓的設備），skill 規定要先問，腳本的輸出也不可以寫成「這是你的上層網段」。
 - **替 `printer-probe.sh` 加會開連線的子命令時**，同時改三處：腳本開頭的清單、`printer-diagnose` 的五種主動連線、README 的說明。
 - **腳本維持 bash 3.2 相容**（macOS 內建的 `/bin/bash`）：不用關聯陣列、不用 `local -n`。
 - **不要解析 `lpstat -v`／`-p`／`-d` 的文字取名稱**：它跟著系統語言走，`LC_ALL=C` 改不了。名稱用 `lpstat -e`（再用 `lpstat -p <名稱>` 的結束碼確認是已安裝的佇列），URI 與型號用 `lpoptions -p`。`lpstat -d` 是例外，沒有別的方法讀系統層預設，所以取最後一個冒號之後的字，再用 `lpstat -p <名稱>` 確認它是真的佇列。
 - **macOS 內建的「上次使用的印表機」**（`org.cups.PrintingPrefs` 的 `UseLastPrinter`，沒設過視為開啟）會依網路記住印表機。這個 agent 只在它關閉時實測過；`install` 與 `status` 會回報目前的模式，skill 由使用者決定用哪一個。文件不可以寫「macOS 沒有依地點切換的設定」。
-- **launchd agent 不能指向 plugin cache**：cache 路徑每個版本都不同。`install` 會把腳本複製到 `~/Library/Application Support/mac-printer-setup/`；改了 `printer-autoswitch.sh`，使用者要重跑一次 `install` 才會用到新版，CHANGELOG 要寫明。
+- **launchd agent 不能指向 plugin cache**：cache 路徑每個版本都不同。`install` 會把腳本複製到 `~/Library/Application Support/mac-printer/`；改了 `printer-autoswitch.sh`，使用者要重跑一次 `install` 才會用到新版，CHANGELOG 要寫明。
 
 ## Git 流程
 

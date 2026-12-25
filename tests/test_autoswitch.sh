@@ -25,8 +25,8 @@ setup() {
   T="$(mktemp -d)"
   export STUB_STATE="$T/state"
   export HOME="$T/home"
-  export MAC_PRINTER_SETUP_CONF="$T/printers.conf"
-  export MAC_PRINTER_SETUP_LOG="$T/autoswitch.log"
+  export MAC_PRINTER_CONF="$T/printers.conf"
+  export MAC_PRINTER_LOG="$T/autoswitch.log"
   export STUB_LANG=en
   mkdir -p "$STUB_STATE" "$HOME" "$T/bin"
   : > "$STUB_STATE/reachable"
@@ -78,13 +78,13 @@ teardown() { export PATH="$OLD_PATH"; rm -rf "$T"; }
 
 run() { bash "$SCRIPT" --now >/dev/null 2>&1; echo $?; }
 # the path launchd takes: no --now, so the settle delay applies (shortened to 0 here)
-run_as_agent() { MAC_PRINTER_SETUP_SETTLE=0 bash "$SCRIPT" >"$T/agent.out" 2>&1; echo $?; }
+run_as_agent() { MAC_PRINTER_SETTLE=0 bash "$SCRIPT" >"$T/agent.out" 2>&1; echo $?; }
 
 sys_default()  { cat "$STUB_STATE/system_default" 2>/dev/null; }
 user_default() { sed -nE 's/^Default[[:space:]]+([^[:space:]]+).*/\1/p' "$HOME/.cups/lpoptions" 2>/dev/null; }
 set_user()     { mkdir -p "$HOME/.cups"; echo "Default $1" > "$HOME/.cups/lpoptions"; }
-conf_two()     { printf '# home first\nHOME_Q 192.0.2.10 631\n\nOFFICE_Q 192.0.2.20\n' > "$MAC_PRINTER_SETUP_CONF"; }
-log_lines()    { [ -f "$MAC_PRINTER_SETUP_LOG" ] && wc -l < "$MAC_PRINTER_SETUP_LOG" | tr -d ' ' || echo 0; }
+conf_two()     { printf '# home first\nHOME_Q 192.0.2.10 631\n\nOFFICE_Q 192.0.2.20\n' > "$MAC_PRINTER_CONF"; }
+log_lines()    { [ -f "$MAC_PRINTER_LOG" ] && wc -l < "$MAC_PRINTER_LOG" | tr -d ' ' || echo 0; }
 
 # 1. first printer reachable, both layers wrong -> both layers set to the first printer
 setup; conf_two
@@ -154,7 +154,7 @@ teardown
 
 # 8. a queue named in the config does not exist -> skipped, next reachable one is used
 setup
-printf 'GONE_Q 192.0.2.10\nOFFICE_Q 192.0.2.20 631\n' > "$MAC_PRINTER_SETUP_CONF"
+printf 'GONE_Q 192.0.2.10\nOFFICE_Q 192.0.2.20 631\n' > "$MAC_PRINTER_CONF"
 printf '192.0.2.10 631\n192.0.2.20 631\n' > "$STUB_STATE/reachable"
 echo OTHER_Q > "$STUB_STATE/system_default"
 rc=$(run)
@@ -174,14 +174,14 @@ teardown
 
 # 10. config with only comments -> exit 2
 setup
-printf '# nothing here\n\n' > "$MAC_PRINTER_SETUP_CONF"
+printf '# nothing here\n\n' > "$MAC_PRINTER_CONF"
 rc=$(run)
 assert_eq "10 exit code for empty config" 2 "$rc"
 teardown
 
 # 11. last config line has no trailing newline -> still read
 setup
-printf '# home\nHOME_Q 192.0.2.10' > "$MAC_PRINTER_SETUP_CONF"
+printf '# home\nHOME_Q 192.0.2.10' > "$MAC_PRINTER_CONF"
 echo "192.0.2.10 631" > "$STUB_STATE/reachable"
 echo OTHER_Q > "$STUB_STATE/system_default"
 rc=$(run)
@@ -191,7 +191,7 @@ teardown
 
 # 12. inline comment after the fields -> ignored, port stays the default
 setup
-printf 'HOME_Q 192.0.2.10 # the one at home\n' > "$MAC_PRINTER_SETUP_CONF"
+printf 'HOME_Q 192.0.2.10 # the one at home\n' > "$MAC_PRINTER_CONF"
 echo "192.0.2.10 631" > "$STUB_STATE/reachable"
 echo OTHER_Q > "$STUB_STATE/system_default"
 rc=$(run)
@@ -200,7 +200,7 @@ teardown
 
 # 13. CRLF line endings -> the carriage return is not part of the host or port
 setup
-printf 'HOME_Q 192.0.2.10\r\nOFFICE_Q 192.0.2.20 631\r\n' > "$MAC_PRINTER_SETUP_CONF"
+printf 'HOME_Q 192.0.2.10\r\nOFFICE_Q 192.0.2.20 631\r\n' > "$MAC_PRINTER_CONF"
 echo "192.0.2.10 631" > "$STUB_STATE/reachable"
 echo OTHER_Q > "$STUB_STATE/system_default"
 rc=$(run)
@@ -209,7 +209,7 @@ teardown
 
 # 14. a port other than 631 is the one that gets probed
 setup
-printf 'HOME_Q 192.0.2.10 9100\n' > "$MAC_PRINTER_SETUP_CONF"
+printf 'HOME_Q 192.0.2.10 9100\n' > "$MAC_PRINTER_CONF"
 echo "192.0.2.10 631" > "$STUB_STATE/reachable"
 echo OTHER_Q > "$STUB_STATE/system_default"
 rc=$(run)
@@ -262,7 +262,7 @@ echo "192.0.2.10 631" > "$STUB_STATE/reachable"
 echo OTHER_Q > "$STUB_STATE/system_default"
 rc=$(run)
 assert_eq "19 one log line on a change" 1 "$(log_lines)"
-if grep -q 'system=OTHER_Q .*-> HOME_Q' "$MAC_PRINTER_SETUP_LOG"; then ok "19 log line names old and new default"; else bad "19 log line names old and new default" "$(cat "$MAC_PRINTER_SETUP_LOG")"; fi
+if grep -q 'system=OTHER_Q .*-> HOME_Q' "$MAC_PRINTER_LOG"; then ok "19 log line names old and new default"; else bad "19 log line names old and new default" "$(cat "$MAC_PRINTER_LOG")"; fi
 teardown
 
 # 20. the launchd path (no --now): switches, prints nothing
@@ -277,7 +277,7 @@ teardown
 
 # 21. --now reports a failure on stderr, never on stdout as a queue name
 setup
-printf 'GONE_Q 192.0.2.10\n' > "$MAC_PRINTER_SETUP_CONF"
+printf 'GONE_Q 192.0.2.10\n' > "$MAC_PRINTER_CONF"
 echo "192.0.2.10 631" > "$STUB_STATE/reachable"
 echo OTHER_Q > "$STUB_STATE/system_default"
 out="$(bash "$SCRIPT" --now 2>/dev/null)"

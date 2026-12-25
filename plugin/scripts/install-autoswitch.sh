@@ -7,20 +7,30 @@
 #   install-autoswitch.sh status        agent state and the last log lines
 #   install-autoswitch.sh uninstall     unload and remove the agent and the copied script
 #
-# The script is copied to ~/Library/Application Support/mac-printer-setup/ because the
+# The script is copied to ~/Library/Application Support/mac-printer/ because the
 # plugin cache path changes with every plugin version; the agent must not point into it.
 # The config and the log are left in place by uninstall.
+#
+# Up to 0.1.0 this tool was called mac-printer-setup. install moves its settings and log to
+# the new name and replaces its copy of the script; uninstall removes that copy too.
 
 set -u
 
 LABEL="io.github.machelpdesk.printer-autoswitch"
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
-APP_DIR="$HOME/Library/Application Support/mac-printer-setup"
+APP_DIR="$HOME/Library/Application Support/mac-printer"
 INSTALLED="$APP_DIR/printer-autoswitch.sh"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-CONF="$HOME/.config/mac-printer-setup/printers.conf"
-LOG="$HOME/Library/Logs/mac-printer-setup.log"
+CONF="$HOME/.config/mac-printer/printers.conf"
+LOG="$HOME/Library/Logs/mac-printer.log"
 DOMAIN="gui/$(id -u)"
+
+OLD_APP_DIR="$HOME/Library/Application Support/mac-printer-setup"
+OLD_CONF_DIR="$HOME/.config/mac-printer-setup"
+OLD_LOG="$HOME/Library/Logs/mac-printer-setup.log"
+
+# True when the settings are still under the old name only.
+only_old_settings() { [ -d "$OLD_CONF_DIR" ] && [ ! -e "$(dirname "$CONF")" ]; }
 
 xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 
@@ -28,18 +38,23 @@ xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>
 # comment is removed, a QUEUE and a HOST remain. Keep this in step with pick_printer in
 # printer-autoswitch.sh, or install would accept a config the agent then rejects.
 has_printer_lines() {
-  [ -f "$CONF" ] || return 1
-  awk '{ sub(/#.*/, ""); gsub(/\r/, ""); if (NF >= 2) found = 1 } END { exit !found }' "$CONF"
+  [ -f "$1" ] || return 1
+  awk '{ sub(/#.*/, ""); gsub(/\r/, ""); if (NF >= 2) found = 1 } END { exit !found }' "$1"
 }
 
 cmd_init_config() {
+  if only_old_settings; then
+    echo "your settings are still in $OLD_CONF_DIR (the tool's old name)"
+    echo "no template written; run '$0 install' and they are moved to $(dirname "$CONF")"
+    return 0
+  fi
   if [ -e "$CONF" ]; then
     echo "config already exists, left unchanged: $CONF"
     return 0
   fi
   mkdir -p "$(dirname "$CONF")" || return 1
   cat > "$CONF" <<'EOF'
-# mac-printer-setup: printers to choose the default from, most preferred first.
+# mac-printer: printers to choose the default from, most preferred first.
 # One printer per line:  QUEUE  HOST  [PORT]
 #   QUEUE  the CUPS queue name, as listed by `lpstat -e`
 #   HOST   the address or host name in the queue's URI (ipp://HOST/...). A queue whose
@@ -89,11 +104,15 @@ EOF
 }
 
 cmd_install() {
-  if ! has_printer_lines; then
-    echo "no printers in $CONF" >&2
+  local list="$CONF"
+  if only_old_settings; then list="$OLD_CONF_DIR/printers.conf"; fi
+  # checked before anything is moved: a refused install leaves the old one working
+  if ! has_printer_lines "$list"; then
+    echo "no printers in $list" >&2
     echo "run '$0 init-config', add at least one line, then install again" >&2
     return 2
   fi
+  move_old_settings || return 1
   mkdir -p "$APP_DIR" || return 1
   cp "$SRC_DIR/printer-autoswitch.sh" "$INSTALLED" || return 1
   chmod 755 "$INSTALLED"
@@ -110,12 +129,31 @@ cmd_install() {
       return 1
     fi
   fi
+  remove_old_copy   # only now: the agent no longer points at it
   echo "installed and loaded: $LABEL"
   echo "  script: $INSTALLED"
   echo "  agent:  $PLIST"
   echo "  config: $CONF"
   echo "  log:    $LOG (created the first time the default changes or something goes wrong)"
   warn_last_printer_mode
+}
+
+# Settings and log written under the old name. The whole folder moves, with whatever else
+# the user keeps in it. When both folders exist nothing is moved or merged.
+move_old_settings() {
+  if only_old_settings; then
+    mv "$OLD_CONF_DIR" "$(dirname "$CONF")" || return 1
+    echo "moved $OLD_CONF_DIR to $(dirname "$CONF")"
+  elif [ -d "$OLD_CONF_DIR" ]; then
+    echo "left as it is, not read any more: $OLD_CONF_DIR (using $CONF)"
+  fi
+  if [ -f "$OLD_LOG" ] && [ ! -e "$LOG" ]; then mv "$OLD_LOG" "$LOG"; fi
+  return 0
+}
+
+remove_old_copy() {
+  rm -f "$OLD_APP_DIR/printer-autoswitch.sh"
+  rmdir "$OLD_APP_DIR" 2>/dev/null
 }
 
 # Unload the agent and wait until launchd no longer lists it (at most about 3 s).
@@ -175,8 +213,10 @@ cmd_uninstall() {
   unload_agent
   rm -f "$PLIST" "$INSTALLED"
   rmdir "$APP_DIR" 2>/dev/null
+  remove_old_copy
   echo "removed the agent and the copied script"
   echo "kept: $CONF and $LOG"
+  if [ -d "$OLD_CONF_DIR" ]; then echo "kept: $OLD_CONF_DIR (from the tool's old name)"; fi
 }
 
 case "${1:-}" in

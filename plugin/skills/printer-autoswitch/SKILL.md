@@ -50,16 +50,16 @@ allowed-tools:
 |---|---|
 | `printer-probe.sh` | 唯讀檢查（佇列、可達性） |
 | `install-autoswitch.sh` | `init-config`／`install`／`status`／`uninstall` |
-| `printer-autoswitch.sh` | 實際切換的腳本；安裝時會複製到 `~/Library/Application Support/mac-printer-setup/` |
+| `printer-autoswitch.sh` | 實際切換的腳本；安裝時會複製到 `~/Library/Application Support/mac-printer/` |
 
 這台 Mac 上相關的檔案：
 
 | 檔案 | 誰寫的 | 內容 |
 |---|---|---|
-| `~/.config/mac-printer-setup/printers.conf` | `init-config` 寫範本，之後由你編輯 | 印表機清單。plugin 更新與 `uninstall` 都不會動它 |
-| `~/Library/Application Support/mac-printer-setup/printer-autoswitch.sh` | `install` | 腳本的副本。plugin 的 cache 路徑每個版本都不同，agent 不能指向 cache |
+| `~/.config/mac-printer/printers.conf` | `init-config` 寫範本，之後由你編輯 | 印表機清單。plugin 更新與 `uninstall` 都不會動它 |
+| `~/Library/Application Support/mac-printer/printer-autoswitch.sh` | `install` | 腳本的副本。plugin 的 cache 路徑每個版本都不同，agent 不能指向 cache |
 | `~/Library/LaunchAgents/io.github.machelpdesk.printer-autoswitch.plist` | `install` | launchd agent |
-| `~/Library/Logs/mac-printer-setup.log` | 切換腳本 | 第一次改變預設或出錯時才出現，之後每次改變或出錯加一行 |
+| `~/Library/Logs/mac-printer.log` | 切換腳本 | 第一次改變預設或出錯時才出現，之後每次改變或出錯加一行 |
 
 ## 行為界線
 
@@ -141,7 +141,7 @@ install-autoswitch.sh install
 
 1. 手動跑一次：
    ```bash
-   bash "$HOME/Library/Application Support/mac-printer-setup/printer-autoswitch.sh" --now
+   bash "$HOME/Library/Application Support/mac-printer/printer-autoswitch.sh" --now
    ```
    正常的輸出是這三種之一：
    - `default is already <佇列>`：已經正確。

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.0 — 2026-12-25
+
+plugin 改名為 `mac-printer`（#4）。接下來會加上送印與查狀態，原本的 `mac-printer-setup` 只說出設定這一件。兩個 skill 的行為不變。
+
+### 要你做的
+
+- 移除舊的 `mac-printer-setup@mac-helpdesk`，安裝 `mac-printer@mac-helpdesk`。
+- 用過自動切換的人，再跑一次 `install`（請 Claude 用 `/mac-printer:printer-autoswitch` 重新安裝）。沒跑之前，自動切換照舊用原本的副本與設定，不會停。
+
+### 改了什麼
+
+- skill 名稱不變，全名變成 `mac-printer:printer-diagnose`、`mac-printer:printer-autoswitch`。
+- `install` 把 `~/.config/mac-printer-setup/` 整個搬到 `~/.config/mac-printer/`，log 改叫 `~/Library/Logs/mac-printer.log`，腳本副本改放 `~/Library/Application Support/mac-printer/`，agent 指到新的副本，再刪掉舊副本。兩個設定資料夾都在時不搬也不合併，只用新的，並說明舊的還在。
+- 舊清單沒有可用的印表機時，`install` 照舊拒絕，而且什麼都不搬。
+- `init-config` 發現設定還在舊資料夾時不寫範本，請你跑 `install`。
+- `uninstall` 也會刪掉改名前裝的副本，設定留著。
+- launchd agent 的名稱沒有變。測試用的環境變數由 `MAC_PRINTER_SETUP_*` 改成 `MAC_PRINTER_*`。
+
+### 實測範圍
+
+- 只在測試裡驗過：搬移、兩個資料夾都在、拒絕安裝、移除（`tests/test_install.sh`，35 項，launchctl 用替身）；`tests/test_autoswitch.sh` 44 項。
+
 ## 0.1.0 — 2026-11-11
 
 第一版。
