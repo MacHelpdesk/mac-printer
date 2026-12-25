@@ -20,7 +20,8 @@ plugin 改名為 `mac-printer`（#4）。接下來會加上送印與查狀態，
 
 ### 實測範圍
 
-- 只在測試裡驗過：搬移、兩個資料夾都在、拒絕安裝、移除（`tests/test_install.sh`，35 項，launchctl 用替身）；`tests/test_autoswitch.sh` 44 項。
+- 已實測（macOS 27.4，一台裝過 0.1.0 的 Mac）：`install` 搬了設定資料夾與 log，內容逐檔相同；agent 指到新的副本，載入後執行一次、結束碼 0，舊副本與舊資料夾都不在了。
+- 只在測試裡驗過：兩個資料夾都在、拒絕安裝、移除（`tests/test_install.sh`，35 項，launchctl 用替身）；`tests/test_autoswitch.sh` 44 項。
 
 ## 0.1.0 — 2026-11-11
 
