@@ -1,10 +1,10 @@
-# mac-printer-setup
+# mac-printer
 
 Mac 的網路印表機連線與預設設定。印不出來時，找出印表機在網路的哪一層並修好佇列；換地點時，讓預設印表機自己跟著換。
 
 與 [`mac-network-test`](https://github.com/MacHelpdesk/mac-network-test) 同一個系列。
 
-> **狀態：v0.1.0。** 行為在 macOS 27.3、一台 Epson 噴墨複合機（IPP）、家用兩層路由器的環境下實測。其他廠牌與 macOS 版本沒有實測；skill 內每個行為都標了「已實測」或「未驗證」。
+> **狀態：v0.2.0。** 行為在 macOS 27.3、一台 Epson 噴墨複合機（IPP）、家用兩層路由器的環境下實測。其他廠牌與 macOS 版本沒有實測；skill 內每個行為都標了「已實測」或「未驗證」。
 
 ## 它解決什麼
 
@@ -21,24 +21,26 @@ Mac 的網路印表機連線與預設設定。印不出來時，找出印表機�
 
 | Skill | 做什麼 |
 |---|---|
-| `/mac-printer-setup:printer-diagnose` | 逐層查：佇列與可達性 → 本機網路位置與第二跳 → Bonjour → 掃描與辨識 → 把佇列改到連得到的位址 |
-| `/mac-printer-setup:printer-autoswitch` | 安裝 launchd agent：照你的清單測每台印表機，把第一台連得到的設成預設；一台都連不到就不更動 |
+| `/mac-printer:printer-diagnose` | 逐層查：佇列與可達性 → 本機網路位置與第二跳 → Bonjour → 掃描與辨識 → 把佇列改到連得到的位址 |
+| `/mac-printer:printer-autoswitch` | 安裝 launchd agent：照你的清單測每台印表機，把第一台連得到的設成預設；一台都連不到就不更動 |
 
 ## 安裝
 
 ```bash
 /plugin marketplace add MacHelpdesk/mac-helpdesk
-/plugin install mac-printer-setup@mac-helpdesk
+/plugin install mac-printer@mac-helpdesk
 ```
+
+在 0.2.0 之前叫 `mac-printer-setup`。裝過舊名稱的話，先 `/plugin uninstall mac-printer-setup@mac-helpdesk`，再安裝新名稱；用過自動切換的，再跑一次它的 `install`，設定會自動搬到新的資料夾。
 
 ## 使用
 
 ```
 家裡的印表機開著，但 Mac 找不到它
-→ /mac-printer-setup:printer-diagnose
+→ /mac-printer:printer-diagnose
 
 在家預設用家裡那台，到辦公室用辦公室那台
-→ /mac-printer-setup:printer-autoswitch
+→ /mac-printer:printer-autoswitch
 ```
 
 腳本不透過 Claude Code 也能用。clone 這個 repo 之後：
@@ -60,7 +62,7 @@ plugin/scripts/install-autoswitch.sh uninstall      # 保留設定檔與 log
 
 ## 自動切換的設定檔
 
-`~/.config/mac-printer-setup/printers.conf`，每行一台，越上面越優先：
+`~/.config/mac-printer/printers.conf`，每行一台，越上面越優先：
 
 ```
 # QUEUE          HOST            [PORT]
@@ -83,7 +85,7 @@ Office_Printer   198.51.100.20   631
 
 ## 這個 repo 只放方法與工具
 
-這個 repo 是公開的。你的印表機清單、位址、診斷輸出都不在這裡，而在你家目錄的 `~/.config/mac-printer-setup/`：
+這個 repo 是公開的。你的印表機清單、位址、診斷輸出都不在這裡，而在你家目錄的 `~/.config/mac-printer/`：
 
 - `printers.conf`：自動切換的印表機清單。
 - `records/`：想留診斷紀錄時放這裡，一次一個檔案。`printer-probe.sh` 的輸出只印在終端機，不會自己寫檔；它含有位址、佇列名稱與裝置序號。
