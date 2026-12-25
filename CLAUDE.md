@@ -23,7 +23,7 @@ mac-printer/
 │   ├── .claude-plugin/plugin.json
 │   ├── skills/printer-diagnose/、skills/printer-autoswitch/
 │   └── scripts/
-├── tests/test_autoswitch.sh
+├── tests/test_autoswitch.sh、test_privacy.sh
 └── README.md、CLAUDE.md、CHANGELOG.md、LICENSE
 ```
 
@@ -41,6 +41,12 @@ mac-printer/
 
 ```bash
 bash tests/test_autoswitch.sh
+```
+
+隱私檢查 `scripts/check-privacy.sh` 也有測試，在暫存的 git repo 裡跑：
+
+```bash
+bash tests/test_privacy.sh
 ```
 
 ## 紀律

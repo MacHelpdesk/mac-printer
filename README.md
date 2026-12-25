@@ -93,7 +93,7 @@ Office_Printer   198.51.100.20   631
 
 回報問題時，把位址換成 `192.0.2.x`，佇列換成 `Home_Printer` 這類名稱，拿掉 Wi-Fi 名稱與序號。
 
-這個 repo 的 `.gitignore` 擋掉 `printers.conf`、`records/`、`results/`，CI 也會檢查追蹤的檔案裡有沒有私有網段的位址與家目錄路徑。
+這個 repo 的 `.gitignore` 擋掉 `printers.conf`、`records/`、`results/`，CI 也會檢查追蹤的檔案，內容或檔名裡有私有網段的位址、家目錄路徑、UUID 或信箱就不通過（範例網域 `example.com`、`example.org`、`example.net` 的信箱與全零的 UUID 除外）。
 
 ## 要知道的六件事
 
