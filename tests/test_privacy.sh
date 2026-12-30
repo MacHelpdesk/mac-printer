@@ -84,6 +84,19 @@ for text in "$U${AT}example.com.evil.tw" "$U${AT}example.community" "see u${AT}g
   [ "$(check "$text")" = 1 ] && ok || bad "not flagged: $text"
 done
 
+# a hyphen right after the address does not hide it, as in the end of an HTML comment
+for text in "<!--u${AT}gmail.com-->" "u${AT}gmail.com- then"; do
+  [ "$(check "$text")" = 1 ] && ok || bad "not flagged: $text"
+done
+[ "$(check "<!--u${AT}example.com-->")" = 0 ] && ok || bad "an example address at the end of an HTML comment was flagged"
+
+# bytes that are not valid UTF-8 (Big5, Latin-1) next to a value do not hide it, whatever the locale
+UTF8="$(locale -a 2>/dev/null | grep -iE '^(C|en_US)\.utf-?8$' | head -1)"
+X=$'\xa4'
+for text in "mail u${AT}gmail.com$X" "ip $X$IP" "ip $IP$X" "/home/$U/x$X" "id $X$ID"; do
+  [ "$(LC_ALL="${UTF8:-C}" check "$text")" = 1 ] && ok || bad "not flagged next to a byte that is not UTF-8 (locale ${UTF8:-C}): $text"
+done
+
 # git colour configuration does not change the result
 [ "$(check_color "contact $U${AT}example.com")" = 0 ] && ok || bad "color.ui=always changed the result for an example address"
 

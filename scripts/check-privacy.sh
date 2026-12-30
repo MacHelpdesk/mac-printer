@@ -23,9 +23,9 @@
 # Known boundaries, not fixed: binary files are skipped (-I), including text files
 # that .gitattributes marks binary; nothing runs this before a commit (to do so, write a
 # .git/hooks/pre-commit that runs scripts/check-privacy.sh: git runs hooks from the top
-# of the work tree; it checks the working tree, not only what is staged); an @2x image name, an SSH remote such as git@, a doubled @ and RFC
+# of the work tree; it checks the working tree, not only what is staged); an @2x image name, an SSH remote such as git@ and RFC
 # 2606 .test/.invalid addresses are flagged, and so are a file named like a@example.com.txt
-# (the extension reads as part of the domain) and a top-level folder named home/ or Users/; a quoted local part, a non-ASCII domain, a
+# (the extension reads as part of the domain) and a top-level folder named home/ or Users/; a quoted local part, two @ in a row, a non-ASCII domain, a
 # host without a dot, a file name with a line break, and this script itself are not.
 #
 # Usage: scripts/check-privacy.sh        (from the repo root)
@@ -34,15 +34,20 @@ set -u
 
 cd "$(dirname "$0")/.." || exit 2
 
+# Search bytes, not characters: in a UTF-8 locale a byte that is not valid UTF-8 (a Big5 or
+# Latin-1 file) matches nothing, and a value next to it would pass.
+export LC_ALL=C
+
 PRIVATE_IP='(^|[^0-9.])(10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|169\.254\.[0-9]{1,3}\.[0-9]{1,3})([^0-9]|$)'
 HOME_PATH='/(Users|home)/[A-Za-z0-9._-]+/'
 UUID='[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}'
 ZERO_UUID='00000000-0000-0000-0000-000000000000'
-# the match takes what follows the top-level label: any run of dots, then one character that
-# cannot continue a label (or the end of the line). So a label is never cut short, and a dot
-# counts as an end only when no label follows it (u@host.ab.test123 is not an address). That
-# trailing punctuation is removed before the example check.
-EMAIL="[A-Za-z0-9.!#\$%&'*+/=?^_\`{|}~-]+@([A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(\\.*([^A-Za-z0-9.-]|\$))"
+# the match takes what follows the top-level label: any run of dots and hyphens, then one
+# character that cannot continue a label (or the end of the line). So a label is never cut
+# short, and a dot or a hyphen counts as an end only when no label follows it
+# (u@host.ab.test123 is not an address, u@host.ab--> holds one). That trailing punctuation
+# is removed before the example check.
+EMAIL="[A-Za-z0-9.!#\$%&'*+/=?^_\`{|}~-]+@([A-Za-z0-9-]+\\.)+[A-Za-z]{2,}([.-]*([^A-Za-z0-9.-]|\$))"
 EXAMPLE_EMAIL='@([A-Za-z0-9-]+\.)*example\.(com|org|net)$'
 
 # Without a work tree, or when git cannot search it, every rule below would read nothing
